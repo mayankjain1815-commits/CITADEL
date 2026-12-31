@@ -10,6 +10,7 @@ const path = require('path');
 const {
   buildApprovalCapsule,
   localRepairFor,
+  parseArgs,
   resolveNext,
   writeApprovalCapsule,
   writeReport,
@@ -31,6 +32,27 @@ function withTempProject(run) {
 
 assert.equal(localRepairFor({ command: '/learn --doc-sync' }).args[0].endsWith(path.join('hooks_src', 'doc-sync.js')), true);
 assert.equal(localRepairFor({ command: '/merge-review' }), null);
+
+withTempProject((projectRoot) => {
+  assert.throws(() => parseArgs(['--project-root', '--json']), /Missing value for --project-root/);
+  assert.throws(() => parseArgs(['--project-root']), /Missing value for --project-root/);
+  assert.throws(() => parseArgs(['--max-steps', '--run']), /Missing value for --max-steps/);
+  assert.throws(() => parseArgs(['--max-steps']), /Missing value for --max-steps/);
+  assert.throws(() => parseArgs(['--max-steps', '0']), /Invalid value for --max-steps/);
+
+  const result = childProcess.spawnSync(process.execPath, [
+    path.join(__dirname, 'next-action.js'),
+    '--project-root',
+    '--json',
+  ], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+  });
+
+  assert.notEqual(result.status, 0);
+  assert.match(`${result.stderr}${result.stdout}`, /Missing value for --project-root/);
+  assert.equal(fs.existsSync(path.join(projectRoot, '--json')), false);
+});
 
 withTempProject((projectRoot) => {
   write(path.join(projectRoot, '.planning', 'telemetry', 'doc-sync-queue.jsonl'), [
