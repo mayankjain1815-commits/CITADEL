@@ -17,12 +17,20 @@ function parseArgs(argv) {
 
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
-    if (arg === '--project-root') args.projectRoot = path.resolve(argv[++index] || '.');
-    else if (arg === '--json') args.json = true;
+    if (arg === '--project-root') {
+      const value = argv[index + 1];
+      if (!value || value.startsWith('-')) throw new Error('Missing value for --project-root');
+      args.projectRoot = path.resolve(value);
+      index++;
+    } else if (arg === '--json') args.json = true;
     else if (arg === '--run') args.run = true;
     else if (arg === '--max-steps') {
-      const parsed = Number(argv[++index]);
-      if (!Number.isNaN(parsed) && parsed > 0) args.maxSteps = parsed;
+      const value = argv[index + 1];
+      if (!value || value.startsWith('-')) throw new Error('Missing value for --max-steps');
+      const parsed = Number(value);
+      if (!Number.isInteger(parsed) || parsed < 1) throw new Error(`Invalid value for --max-steps: ${value}`);
+      args.maxSteps = parsed;
+      index++;
     } else if (arg === '--help' || arg === '-h') args.help = true;
   }
 
